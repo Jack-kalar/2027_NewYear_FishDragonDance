@@ -1,0 +1,11 @@
+# Windows / Python 3.12. Run from film30 using the original horizontal MP4 in the parent directory.
+# python -m pip install -r requirements.txt --target _lib
+# python -B mix.py
+# python -B film.py render
+# python -B validate.py
+numpy==2.3.5
+Pillow==13.0.0
+scipy==1.18.1
+glcontext==3.3.0
+moderngl==5.13.0
+imageio-ffmpeg==0.8.2

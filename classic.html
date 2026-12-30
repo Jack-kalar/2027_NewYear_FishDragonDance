@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>青玉案 · 2027 一夜鱼龙舞 — 上元灯会 × 打铁花 × 穿烟花 3D 航拍</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: #02040a;
+      font-family: "STSong", "Songti SC", "SimSun", "Microsoft YaHei", serif;
+      color: #fef3c7;
+    }
+    .stage-wrap {
+      position: fixed; inset: 0;
+      display: flex; align-items: center; justify-content: center;
+      background: radial-gradient(circle at 50% 45%, #071124 0%, #02040a 72%, #000 100%);
+    }
+    .canvas-stack {
+      position: relative;
+      display: flex; align-items: center; justify-content: center;
+    }
+    #glCanvas, #hudCanvas {
+      display: block;
+    }
+    #hudCanvas {
+      position: absolute; inset: 0;
+      cursor: grab;
+    }
+    #hudCanvas:active { cursor: grabbing; }
+    body.portrait-preview .canvas-stack {
+      border-radius: 18px; overflow: hidden;
+      border: 1px solid rgba(251, 191, 36, 0.25);
+      box-shadow: 0 0 90px rgba(245, 158, 11, 0.16), 0 24px 70px rgba(0, 0, 0, 0.9);
+    }
+    body.render-mode .hud-controls,
+    body.render-mode .bottom-bar,
+    body.render-mode .editor-drawer,
+    body.render-mode .start-hint { display: none !important; }
+
+    .hud-controls {
+      position: fixed; top: 18px; right: 20px; z-index: 30;
+      display: flex; align-items: center; gap: 10px;
+    }
+    .stage-dots {
+      display: flex; align-items: center; gap: 7px;
+      padding: 7px 11px; border-radius: 999px;
+      background: rgba(6, 13, 28, 0.56);
+      border: 1px solid rgba(251, 191, 36, 0.24);
+      backdrop-filter: blur(10px);
+    }
+    .dot {
+      width: 7px; height: 7px; border-radius: 50%;
+      background: rgba(254, 243, 199, 0.28); cursor: pointer; transition: all 0.35s ease;
+    }
+    .dot:hover { background: rgba(251, 191, 36, 0.85); transform: scale(1.25); }
+    .dot.active {
+      width: 20px; border-radius: 4px;
+      background: linear-gradient(90deg, #fde68a, #f59e0b, #fb7185);
+      box-shadow: 0 0 12px rgba(251, 191, 36, 0.8);
+    }
+    .icon-btn {
+      height: 34px; padding: 0 11px; border-radius: 999px;
+      border: 1px solid rgba(251, 191, 36, 0.25);
+      background: rgba(6, 13, 28, 0.58); backdrop-filter: blur(10px);
+      color: #fde68a; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+      font-family: "Microsoft YaHei", "PingFang SC", sans-serif; font-size: 12px;
+      transition: all 0.25s ease;
+    }
+    .icon-btn.round { width: 34px; padding: 0; }
+    .icon-btn:hover { border-color: rgba(251, 191, 36, 0.82); background: rgba(245, 158, 11, 0.22); color: #fffbeb; }
+    .icon-btn.active { border-color: #fbbf24; background: rgba(245, 158, 11, 0.34); color: #fffbeb; }
+    .icon-btn.recording { border-color: #fb7185; background: rgba(225, 29, 72, 0.45); color: #fff; }
+
+    .bottom-bar {
+      position: fixed; left: 50%; bottom: 12px; transform: translateX(-50%); z-index: 25;
+      display: flex; align-items: center; gap: 10px;
+      padding: 4px 12px; border-radius: 999px;
+      background: rgba(4, 10, 22, 0.48); border: 1px solid rgba(251, 191, 36, 0.14);
+      backdrop-filter: blur(8px);
+      font-family: "Microsoft YaHei", sans-serif; font-size: 11px; color: rgba(254, 243, 199, 0.72);
+    }
+    .progress-track {
+      width: min(36vw, 240px); height: 3px; border-radius: 3px;
+      background: rgba(255, 255, 255, 0.14); cursor: pointer; overflow: hidden;
+    }
+    .progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #67e8f9, #fbbf24, #fb7185); }
+    .time-label { font-variant-numeric: tabular-nums; min-width: 72px; text-align: center; }
+
+    .start-hint {
+      position: fixed; left: 20px; top: 18px; z-index: 30;
+      padding: 7px 14px; border-radius: 999px;
+      background: rgba(6, 13, 28, 0.58); border: 1px solid rgba(251, 191, 36, 0.25);
+      backdrop-filter: blur(10px);
+      font-family: "Microsoft YaHei", sans-serif; font-size: 12px; color: rgba(254, 243, 199, 0.88);
+      cursor: pointer; display: flex; align-items: center; gap: 7px; transition: all 0.35s ease;
+    }
+    .start-hint.hidden { opacity: 0; pointer-events: none; transform: translateY(-6px); }
+
+    .editor-drawer {
+      position: fixed; top: 64px; right: 20px; width: min(90vw, 350px); max-height: calc(100vh - 96px);
+      overflow-y: auto; z-index: 40; padding: 18px; border-radius: 16px;
+      background: rgba(6, 12, 26, 0.92); border: 1px solid rgba(251, 191, 36, 0.32);
+      backdrop-filter: blur(18px); box-shadow: 0 24px 60px rgba(0, 0, 0, 0.78);
+      font-family: "Microsoft YaHei", "PingFang SC", sans-serif; color: #fef3c7; display: none;
+    }
+    .editor-drawer.open { display: block; }
+    .editor-drawer h3 { font-size: 15px; color: #fde68a; margin-bottom: 12px; display: flex; justify-content: space-between; }
+    .editor-field { margin-bottom: 11px; }
+    .editor-field label { display: block; font-size: 11.5px; color: rgba(254, 243, 199, 0.72); margin-bottom: 4px; }
+    .editor-field input, .editor-field textarea, .editor-field select {
+      width: 100%; padding: 7px 10px; border-radius: 8px;
+      border: 1px solid rgba(251, 191, 36, 0.25); background: rgba(255, 255, 255, 0.06);
+      color: #fffbeb; font-family: inherit; font-size: 12.5px; outline: none; user-select: text;
+    }
+    .editor-field textarea { min-height: 76px; resize: vertical; line-height: 1.5; }
+    .editor-actions { display: flex; gap: 8px; margin-top: 10px; }
+    .editor-actions button {
+      flex: 1; padding: 8px 10px; border-radius: 8px;
+      border: 1px solid rgba(251, 191, 36, 0.35); background: rgba(245, 158, 11, 0.25);
+      color: #fffbeb; font-size: 12px; cursor: pointer;
+    }
+    .editor-actions button.secondary { background: rgba(255, 255, 255, 0.06); border-color: rgba(255, 255, 255, 0.16); }
+    @media (max-width: 720px) {
+      .hud-controls { top: 12px; right: 12px; gap: 6px; }
+      .icon-btn .btn-txt { display: none; }
+      .icon-btn { width: 32px; height: 32px; padding: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="stage-wrap">
+    <div class="canvas-stack">
+      <canvas id="glCanvas"></canvas>
+      <canvas id="hudCanvas"></canvas>
+    </div>
+  </div>
+
+  <div class="start-hint" id="startHint">
+    <span>✦</span>
+    <span>点击开启国风声画配乐 · 拖拽微调无人机云台 · 点击放烟花</span>
+  </div>
+
+  <div class="hud-controls">
+    <div class="stage-dots" id="stageDots" title="切换五幕一镜到底">
+      <div class="dot active" data-stage="0" title="第一幕 · 上元灯会人头攒动"></div>
+      <div class="dot" data-stage="1" title="第二幕 · 旋转打铁花"></div>
+      <div class="dot" data-stage="2" title="第三幕 · 无人机炸机视角穿烟花"></div>
+      <div class="dot" data-stage="3" title="第四幕上 · 敬己一诗"></div>
+      <div class="dot" data-stage="4" title="第四幕下 · 2027 夜空祝福"></div>
+    </div>
+    <button class="icon-btn" id="aspectBtn" title="切换抖音 9:16 竖屏 / 电影横屏">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <rect x="6" y="2" width="12" height="20" rx="2"></rect>
+      </svg>
+      <span class="btn-txt" id="aspectText">抖音竖屏</span>
+    </button>
+    <button class="icon-btn round" id="replayBtn" title="从头重播">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="1 4 1 10 7 10"></polyline><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path>
+      </svg>
+    </button>
+    <button class="icon-btn round" id="musicBtn" title="声音开关">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M9 18V5l12-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="16" r="3"></circle>
+      </svg>
+    </button>
+    <button class="icon-btn round" id="editBtn" title="自定义古诗与祝福文案">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+      </svg>
+    </button>
+    <button class="icon-btn" id="recordBtn" title="实时录制 WebM">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="7"></circle></svg>
+      <span class="btn-txt" id="recordText">录屏</span>
+    </button>
+  </div>
+
+  <div class="bottom-bar">
+    <button class="icon-btn round" id="playPauseBtn" style="width:24px;height:24px;border:none;background:transparent;" title="播放 / 暂停">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"></rect><rect x="14" y="4" width="4" height="16"></rect></svg>
+    </button>
+    <div class="progress-track" id="progressTrack"><div class="progress-fill" id="progressFill"></div></div>
+    <span class="time-label" id="timeLabel">00:00 / 00:58</span>
+  </div>
+
+  <div class="editor-drawer" id="editorDrawer">
+    <h3><span>✦ 定制 2027 跨年祝福</span><span style="cursor:pointer;font-size:16px;opacity:0.7" id="closeEditor">✕</span></h3>
+    <div class="editor-field">
+      <label>敬自己 · 古诗预设（水逆退散 / 前途似锦）</label>
+      <select id="poemPreset">
+        <option value="0">长风破浪会有时，直挂云帆济沧海（李白《行路难》）</option>
+        <option value="1">大鹏一日同风起，扶摇直上九万里（李白《上李邕》）</option>
+        <option value="2">春风得意马蹄疾，一日看尽长安花（孟郊《登科后》）</option>
+        <option value="3">沉舟侧畔千帆过，病树前头万木春（刘禹锡）</option>
+      </select>
+    </div>
+    <div class="editor-field"><label>古诗上下句（逗号分隔）</label><input type="text" id="inpPoem" /></div>
+    <div class="editor-field"><label>出处</label><input type="text" id="inpPoemSource" /></div>
+    <div class="editor-field"><label>致自己的 2027 寄语</label><input type="text" id="inpSelfWish" /></div>
+    <div class="editor-field"><label>致大家的祝福（每行一句）</label><textarea id="inpAllWishes"></textarea></div>
+    <div class="editor-field"><label>落款署名（可选）</label><input type="text" id="inpSignature" /></div>
+    <div class="editor-actions">
+      <button id="applyCustomBtn">应用并预览夜空祝福</button>
+      <button class="secondary" id="resetCustomBtn">恢复默认</button>
+    </div>
+  </div>
+
+  <!-- 离线打包好的 Three.js WebGL2 真 3D 引擎（双击本地 file:// 零依赖秒开！） -->
+  <script src="./app.bundle.js"></script>
+</body>
+</html>

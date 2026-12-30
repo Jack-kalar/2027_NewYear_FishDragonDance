@@ -1,0 +1,40 @@
+# Large local AI video generation weights, intermediate renders, and scratch folders (~11.1 GB)
+wan_test/
+starlit/
+tmp/
+
+# Node dependencies and package caches
+node_modules/
+celestial/node_modules/
+.npm/
+.cache/
+
+# Environment variables, secrets, keys, certificates, and logs
+.env
+.env.*
+*.log
+*.pem
+*.key
+*.pfx
+*.p12
+
+# Large local AI model / raw media outputs
+*.gguf
+*.safetensors
+*.ckpt
+*.onnx
+*.pt
+*.pth
+*.wav
+*.mp4
+*.avi
+*.mkv
+
+# OS / Editor / Python artifacts
+.DS_Store
+Thumbs.db
+desktop.ini
+__pycache__/
+*.pyc
+.venv/
+venv/
