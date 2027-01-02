@@ -1,7 +1,11 @@
 # Large local AI video generation weights, intermediate renders, and scratch folders (~11.1 GB)
 wan_test/
-starlit/
 tmp/
+starlit/checks/
+starlit/index.html
+starlit/assets/_wan_backup/
+starlit/assets/*.mp4
+starlit/assets/location/*.wav
 
 # Node dependencies and package caches
 node_modules/
@@ -27,6 +31,7 @@ celestial/node_modules/
 *.pth
 *.wav
 *.mp4
+*.h264
 *.avi
 *.mkv
 
